@@ -43,13 +43,31 @@ int main(void) {
     }
 
     // A vector of a larger type
-    Vector *d = create_vector(sizeof(double));
-    CHECK(d != NULL && d->elem_size == 8);
-    if (d) {
-        CHECK(destroy_vector(d) == 1);
+    v = create_vector(sizeof(double));
+    CHECK(v != NULL && v->elem_size == 8);
+    if (v) {
+        CHECK(destroy_vector(v) == 1);
     }
-
     CHECK(destroy_vector(NULL) == 0);
+
+    // Check that values can be added to vector
+    v = create_vector(sizeof(int));
+    if(v){
+        for (int i = 0; i < v->capacity; i++){
+        CHECK(vector_push(v, &i) == 1);
+        CHECK(v->size == i+1);
+        }
+        for (int i = 0; i < v->size; i++){
+            CHECK(((int *)v->array)[i] == i);
+        }
+        int x = 99;
+        CHECK(vector_push(v, &x) == 0);         //Does not support resize yet
+        CHECK(vector_push(NULL, &x) == 0);
+        CHECK(vector_push(v, NULL) == 0);
+
+        CHECK(destroy_vector(v) == 1);
+    }
+    
 
     printf("\n%d failure(s)\n", failures);
     return failures != 0;

@@ -1,4 +1,4 @@
-global create_vector, destroy_vector
+global create_vector, destroy_vector, vector_push
 extern GetProcessHeap, HeapAlloc, HeapFree
 
 struc Vector
@@ -121,7 +121,8 @@ vector_push:
     jb  .push                        ; if size < capacity jump to push
 
 .resize:
-
+;TODO implement
+    jmp .fail
 .push:
     mov  rdi, [rbx + Vector.size]                     ; load size into rdi
     imul rdi, [rbx + Vector.elem_size]                ; byte offset set by elem_size
