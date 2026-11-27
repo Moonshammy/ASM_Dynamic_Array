@@ -17,7 +17,7 @@ section .data
 section .text
 ;Vector* create_vector(size_t type_size)      ; returns NULL on failure
 create_vector:
-    ; program start
+; prologue
     push rbx                           ; free rbx for function usage
     push rsi                           ; free rsi for function usage
     push rdi                           ; free rdi for function usage
@@ -27,8 +27,7 @@ create_vector:
     jle   .fail                        ; jump if size type is > 0
     call GetProcessHeap                ; gets handle for HeapAlloc
     mov  rbx, rax                      ; store process heap
-    
-    ; create array
+; create array
     mov  rcx, rbx                     ; moves heap handle into rcx register
     mov  edx, HEAP_ZERO_MEMORY        ; sets heap flag to zero the heap array
     mov  r8d, Default_Capacity        ; set size of array
@@ -38,8 +37,7 @@ create_vector:
     test rax, rax                     ; tests if HeapAlloc failed if rax = NULL
     jz   .fail                        ; rax is NULL, jump to fail
     mov  rsi, rax                     ; mov array ptr to non-volitile rsi
-    
-    ; create Vector
+; create Vector
     mov  rcx, rbx                                        ; moves heap handle into rcx register
     xor  edx, edx                                        ; emptys flag value for Heap alloc, not needed for Vector 
     mov  r8d, Vector_size                                ; gets vector size
@@ -67,18 +65,18 @@ create_vector:
     
 ;int destroy_vector(Vector* vector)
 destroy_vector:
-    ; prologue
+; prologue
     push rbx                        ; used to store Vector ptr
     push rsi                        ; used to store heap handle
     sub rsp, 40                     ; windows shadow space, two push require 8 bytes to be added
     mov rbx, rcx                    ; store Vector ptr in rbx
-    ; test vector != NULL
+; test vector != NULL
     test rbx, rbx                   ; test if rbx == NULL
     jz .fail                        ; jumps to fail if rbx == NULL
-    ; destroy
+; destroy
     call GetProcessHeap             ; get heap handle into rax
     mov rsi, rax                    ; store heap handle in non-volatile memory
-    ; destroy array
+; destroy array
     mov rcx, rsi                    ; put heap handle int rcx for call
     xor edx, edx                    ; zero out flags
     mov r8, [rbx + Vector.array]    ; load array to be freed
@@ -86,7 +84,7 @@ destroy_vector:
     test eax, eax                   ; test the HeapFree worked
     jz .fail                        ; HeapFree failed
     
-    ; destroy vector
+; destroy vector
     mov rcx, rsi                    ; put heap handle into rcx for call
     xor edx, edx                    ; zero out flags
     mov r8, rbx                     ; move Vector ptr to arg 3
@@ -104,3 +102,42 @@ destroy_vector:
     ret
     
 ;int vector_push(Vector* vector, const void *elem)
+vector_push:
+;prologue
+    push rbx                         ; push for Vector ptr
+    push rsi                         ; push for void* elem
+    push rdi                         ; push for array
+    sub  rsp, 32                     
+    mov  rbx, rcx                    ; rbx = Vector ptr
+    mov  rsi, rdx                    ; rsi = void* elem
+; test for NULL
+    test rbx, rbx                    ; ensure Vector != NULL
+    jz  .fail                        ; jump to fail if Vector == NULL
+    test rsi, rsi                    ; ensure elem != NULL
+    js  .fail                        ; jump to fail if elem == NULL
+; check if resize needed
+    mov rax, [rbx + Vector.size]     ; temporarily store size in rax
+    cmp rax, [rbx + Vector.capacity] ; compare size < capacity
+    jb  .push                        ; if size < capacity jump to push
+
+.resize:
+
+.push:
+    mov  rdi, [rbx + Vector.size]                     ; load size into rdi
+    imul rdi, [rbx + Vector.elem_size]                ; byte offset set by elem_size
+    add  rdi, [rbx + Vector.array]                    ; add array address, essentially array[size]
+    mov rcx, [rbx + Vector.elem_size]                 ; get byte size to store correct amount of elem bytes into array
+    rep movsb                                         ; mov rsi into rdi address, rcx bytes
+    inc qword [rbx + Vector.size]                     ; increase size by 1
+    mov eax, 1                                        ; set return value to 1 for success
+    jmp  .done
+.fail:   
+    xor  eax, eax                    ; set return value to 0 for failure
+.done:
+; restore pointer and values
+    add  rsp, 32                     ; restore stack pointer
+    pop  rdi                         ; restore rdi value
+    pop  rsi                         ; restore rsi value
+    pop  rbx                         ; restore rbx value
+    ret
+
