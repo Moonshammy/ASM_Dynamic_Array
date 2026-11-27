@@ -114,23 +114,23 @@ vector_push:
     test rbx, rbx                    ; ensure Vector != NULL
     jz  .fail                        ; jump to fail if Vector == NULL
     test rsi, rsi                    ; ensure elem != NULL
-    js  .fail                        ; jump to fail if elem == NULL
+    jz  .fail                        ; jump to fail if elem == NULL
 ; check if resize needed
     mov rax, [rbx + Vector.size]     ; temporarily store size in rax
     cmp rax, [rbx + Vector.capacity] ; compare size < capacity
     jb  .push                        ; if size < capacity jump to push
-
 .resize:
-;TODO implement
-    jmp .fail
+    call vector_resize
+    test eax, eax
+    jz   .fail
 .push:
-    mov  rdi, [rbx + Vector.size]                     ; load size into rdi
-    imul rdi, [rbx + Vector.elem_size]                ; byte offset set by elem_size
-    add  rdi, [rbx + Vector.array]                    ; add array address, essentially array[size]
-    mov rcx, [rbx + Vector.elem_size]                 ; get byte size to store correct amount of elem bytes into array
-    rep movsb                                         ; mov rsi into rdi address, rcx bytes
-    inc qword [rbx + Vector.size]                     ; increase size by 1
-    mov eax, 1                                        ; set return value to 1 for success
+    mov  rdi, [rbx + Vector.size]      ; load size into rdi
+    imul rdi, [rbx + Vector.elem_size] ; byte offset set by elem_size
+    add  rdi, [rbx + Vector.array]     ; add array address, essentially array[size]
+    mov rcx, [rbx + Vector.elem_size]  ; get byte size to store correct amount of elem bytes into array
+    rep movsb                          ; mov rsi into rdi address, rcx bytes
+    inc qword [rbx + Vector.size]      ; increase size by 1
+    mov eax, 1                         ; set return value to 1 for success
     jmp  .done
 .fail:   
     xor  eax, eax                    ; set return value to 0 for failure
