@@ -1,0 +1,106 @@
+global create_vector, destroy_vector
+extern GetProcessHeap, HeapAlloc, HeapFree
+
+struc Vector
+    .array:     resq 1          ; pointer to first place in array; 8 byte pointer
+    .size:      resq 1          ; stores the amount of elements in Vector; 8 byte pointer
+    .capacity:  resq 1          ; stores the amount of space in the Vector; 8 byte pointer
+    .elem_size: resq 1          ; elem_size is the data type size;  8 byte pointer
+endstruc                        ; vector size is 32 bytes
+Default_Capacity       equ 8          ; default array size
+HEAP_ZERO_MEMORY equ 0x00000008 ; sets all values in a heap to zero
+
+
+
+section .data
+
+section .text
+;Vector* create_vector(size_t type_size)      ; returns NULL on failure
+create_vector:
+    ; program start
+    push rbx                           ; free rbx for function usage
+    push rsi                           ; free rsi for function usage
+    push rdi                           ; free rdi for function usage
+    mov  rdi, rcx                      ; store type_size in non volitile register
+    sub  rsp, 32                       ; shadow space for windows operations
+    test rdi, rdi                      ; make sure size type is not NULL (0)
+    jle   .fail                        ; jump if size type is > 0
+    call GetProcessHeap                ; gets handle for HeapAlloc
+    mov  rbx, rax                      ; store process heap
+    
+    ; create array
+    mov  rcx, rbx                     ; moves heap handle into rcx register
+    mov  edx, HEAP_ZERO_MEMORY        ; sets heap flag to zero the heap array
+    mov  r8d, Default_Capacity        ; set size of array
+    imul r8, rdi                      ; creates size of specified type
+    jo   .fail                        ; if overflow, fail program
+    call HeapAlloc                    ; create heap array
+    test rax, rax                     ; tests if HeapAlloc failed if rax = NULL
+    jz   .fail                        ; rax is NULL, jump to fail
+    mov  rsi, rax                     ; mov array ptr to non-volitile rsi
+    
+    ; create Vector
+    mov  rcx, rbx                                        ; moves heap handle into rcx register
+    xor  edx, edx                                        ; emptys flag value for Heap alloc, not needed for Vector 
+    mov  r8d, Vector_size                                ; gets vector size
+    call HeapAlloc                                       ; allocates heap for Vector
+    test rax, rax                                        ; tests if HeapAlloc failed if rax = NULL
+    jz   .free_array
+    mov  [rax + Vector.array], rsi                       ; put our heap array into the Vector
+    mov  qword [rax + Vector.size], 0                    ; put size as zero, as no values are inside
+    mov  qword [rax + Vector.capacity], Default_Capacity ; put our default array capacity into Vector
+    mov  [rax + Vector.elem_size], rdi                   ; mov type_size into rdi for safe usage
+    jmp  .done
+.free_array:
+    mov  rcx, rbx                                  ; mov heap handle into rcx
+    xor  edx, edx                                  ; zero flags
+    mov  r8, rsi                                   ; move array pointer into r8
+    call HeapFree                                  ; free array
+.fail:
+    xor eax, eax                                   ; set return value to NULL
+.done:
+    add  rsp, 32    ; return shadow space
+    pop  rdi
+    pop  rsi        ; restore rsi value
+    pop  rbx        ; restore rbx value
+    ret             ; return
+    
+;int destroy_vector(Vector* vector)
+destroy_vector:
+    ; prologue
+    push rbx                        ; used to store Vector ptr
+    push rsi                        ; used to store heap handle
+    sub rsp, 40                     ; windows shadow space, two push require 8 bytes to be added
+    mov rbx, rcx                    ; store Vector ptr in rbx
+    ; test vector != NULL
+    test rbx, rbx                   ; test if rbx == NULL
+    jz .fail                        ; jumps to fail if rbx == NULL
+    ; destroy
+    call GetProcessHeap             ; get heap handle into rax
+    mov rsi, rax                    ; store heap handle in non-volatile memory
+    ; destroy array
+    mov rcx, rsi                    ; put heap handle int rcx for call
+    xor edx, edx                    ; zero out flags
+    mov r8, [rbx + Vector.array]    ; load array to be freed
+    call HeapFree                   ; free array
+    test eax, eax                   ; test the HeapFree worked
+    jz .fail                        ; HeapFree failed
+    
+    ; destroy vector
+    mov rcx, rsi                    ; put heap handle into rcx for call
+    xor edx, edx                    ; zero out flags
+    mov r8, rbx                     ; move Vector ptr to arg 3
+    call HeapFree                   ; free Vector
+    test eax, eax                   ; test the HeapFree worked
+    jz .fail                        ; HeapFree failed
+    mov eax, 1                      ; set return to 1 for success
+    jmp .done                       ; jump to .done to skip .fail
+.fail:
+    xor eax, eax                    ; zero out eax to return 0 for fail
+.done:
+    add rsp, 40                     ; reset rsp shadow space
+    pop rsi                         ; return previous rsi value
+    pop rbx                         ; return previous rbx value
+    ret
+    
+;int vector_push(Vector* vector, const void *elem)
