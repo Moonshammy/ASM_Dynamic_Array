@@ -61,7 +61,8 @@ int main(void) {
             CHECK(((int *)v->array)[i] == i);
         }
         int x = 99;
-        CHECK(vector_push(v, &x) == 0);         //Does not support resize yet
+        CHECK(vector_push(v, &x) == 1);
+        CHECK(v->capacity == 16u);
         CHECK(vector_push(NULL, &x) == 0);
         CHECK(vector_push(v, NULL) == 0);
 

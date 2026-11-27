@@ -1,5 +1,5 @@
 global create_vector, destroy_vector, vector_push
-extern GetProcessHeap, HeapAlloc, HeapFree
+extern GetProcessHeap, HeapAlloc, HeapReAlloc, HeapFree
 
 struc Vector
     .array:     resq 1          ; pointer to first place in array; 8 byte pointer
@@ -15,7 +15,7 @@ HEAP_ZERO_MEMORY equ 0x00000008 ; sets all values in a heap to zero
 section .data
 
 section .text
-;Vector* create_vector(size_t type_size)      ; returns NULL on failure
+;Vector* create_vector(size_t type_size)      ; returns vector or NULL on failure
 create_vector:
 ; prologue
     push rbx                           ; free rbx for function usage
@@ -63,7 +63,7 @@ create_vector:
     pop  rbx        ; restore rbx value
     ret             ; return
     
-;int destroy_vector(Vector* vector)
+;int destroy_vector(Vector* v)  return 1 for success, 0 for failure
 destroy_vector:
 ; prologue
     push rbx                        ; used to store Vector ptr
@@ -101,7 +101,7 @@ destroy_vector:
     pop rbx                         ; return previous rbx value
     ret
     
-;int vector_push(Vector* vector, const void *elem)
+;int vector_push(Vector* v, const void *elem) return 1 for success, 0 for failure
 vector_push:
 ;prologue
     push rbx                         ; push for Vector ptr
@@ -142,3 +142,37 @@ vector_push:
     pop  rbx                         ; restore rbx value
     ret
 
+;int vector_resize(Vector* v)   return 1 for success, 0 for failure
+vector_resize:
+; prologue
+    push rbx                          ; used to store vector
+    push rsi                          ; used to store new capacity
+    sub  rsp, 40
+    mov  rbx, rcx                     ; vector ptr into rbx
+    mov  rsi, [rbx + Vector.capacity] ; mov capacity into rsi
+    shl  rsi, 1                       ; capacity * 2;
+    jc   .fail                        ; jump to fail if overflow
+
+    call GetProcessHeap               ; get heap handle
+    mov  rcx, rax                     ; move heap handle into first arg
+    mov  edx, HEAP_ZERO_MEMORY        ; set flag so all new array values are zero in second arg
+    mov  r8, [rbx + Vector.array]     ; load array ptr into third arg
+    mov  r9, rsi                      ; move capacity into fourth arg
+    imul r9, [rbx + Vector.elem_size] ; multiply fourth arg by type size
+    jo   .fail                        ; jump if overflow
+    call HeapReAlloc                  ; realloc array
+    test rax, rax                     ; test HeapReAlloc was successful
+    jz   .fail                        ; jump if HeapReAlloc failed
+
+    mov  [rbx + Vector.array], rax     ; add new array to Vector
+    mov  [rbx + Vector.capacity], rsi  ; double capacity size on success
+    mov  eax, 1                        ; set return value to 1 for success
+
+    jmp  .done
+.fail:
+    xor  eax, eax                      ; set return value to 0 for failure 
+.done:
+    add  rsp, 40
+    pop  rsi
+    pop  rbx
+    ret
