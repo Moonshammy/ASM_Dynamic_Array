@@ -24,7 +24,7 @@ int main(void) {
     CHECK(v != NULL);
     if (v) {
         CHECK(v->array != NULL);
-        CHECK(v->size == 0);
+        CHECK(vector_get_size(v) == 0);
         CHECK(v->capacity == 8);
         CHECK(v->elem_size == sizeof(int));
 
@@ -54,10 +54,10 @@ int main(void) {
     v = create_vector(sizeof(int));
     if(v){
         for (int i = 0; i < v->capacity; i++){
-        CHECK(vector_push(v, &i) == 1);
-        CHECK(v->size == i+1);
+            CHECK(vector_push(v, &i) == 1);
+            CHECK(vector_get_size(v) == i+1);
         }
-        for (int i = 0; i < v->size; i++){
+        for (int i = 0; i < vector_get_size(v); i++){
             CHECK(((int *)v->array)[i] == i);
         }
         int x = 99;
@@ -69,6 +69,15 @@ int main(void) {
         CHECK(destroy_vector(v) == 1);
     }
     
+
+    v = create_vector(sizeof(long));
+    if(v){
+        for (int i = 0; i < 100000; i++){
+            vector_push(v, &i);
+        }
+        CHECK(vector_get_size(v) == 100000);
+        destroy_vector(v);
+    }
 
     printf("\n%d failure(s)\n", failures);
     return failures != 0;

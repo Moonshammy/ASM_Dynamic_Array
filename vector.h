@@ -13,5 +13,6 @@ typedef struct{
 Vector *create_vector(size_t type_size);
 int destroy_vector(Vector* v);
 int vector_push(Vector* v, const void *elem);
+size_t vector_get_size(Vector* v);
 
 #endif

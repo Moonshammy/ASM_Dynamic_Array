@@ -1,4 +1,4 @@
-global create_vector, destroy_vector, vector_push
+global create_vector, destroy_vector, vector_push, vector_get_size
 extern GetProcessHeap, HeapAlloc, HeapReAlloc, HeapFree
 
 struc Vector
@@ -175,4 +175,15 @@ vector_resize:
     add  rsp, 40
     pop  rsi
     pop  rbx
+    ret
+
+;size_t vector_get_size(Vector* v) return size on success or 0 on failure
+vector_get_size:
+    test rcx, rcx
+    jz   .fail
+    mov rax, [rcx + Vector.size]
+    jmp  .done
+.fail:
+    mov rax, 0
+.done:
     ret
