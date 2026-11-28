@@ -25,18 +25,18 @@ int main(void) {
     if (v) {
         CHECK(v->array != NULL);
         CHECK(vector_get_size(v) == 0);
-        CHECK(v->capacity == 8);
+        CHECK(vector_get_capacity(v) == 8);
         CHECK(v->elem_size == sizeof(int));
 
         // HEAP_ZERO_MEMORY: every element should start at 0
         int *arr = (int *)v->array;
         int all_zero = 1;
-        for (size_t i = 0; i < v->capacity; i++)
+        for (size_t i = 0; i < vector_get_capacity(v); i++)
             if (arr[i] != 0) all_zero = 0;
         CHECK(all_zero);
 
         // The array should be big enough to write every slot
-        for (size_t i = 0; i < v->capacity; i++) arr[i] = (int)(i * 10);
+        for (size_t i = 0; i < vector_get_capacity(v); i++) arr[i] = (int)(i * 10);
         CHECK(arr[7] == 70);
 
         CHECK(destroy_vector(v) == 1);
@@ -53,7 +53,7 @@ int main(void) {
     // Check that values can be added to vector
     v = create_vector(sizeof(int));
     if(v){
-        for (int i = 0; i < v->capacity; i++){
+        for (int i = 0; i < vector_get_capacity(v); i++){
             CHECK(vector_push(v, &i) == 1);
             CHECK(vector_get_size(v) == i+1);
         }
@@ -62,7 +62,7 @@ int main(void) {
         }
         int x = 99;
         CHECK(vector_push(v, &x) == 1);
-        CHECK(v->capacity == 16u);
+        CHECK(vector_get_capacity(v) == 16u);
         CHECK(vector_push(NULL, &x) == 0);
         CHECK(vector_push(v, NULL) == 0);
 

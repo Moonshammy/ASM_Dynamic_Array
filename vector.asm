@@ -1,4 +1,5 @@
-global create_vector, destroy_vector, vector_push, vector_get_size
+global create_vector, destroy_vector, vector_push
+global vector_get_size, vector_get_capacity
 extern GetProcessHeap, HeapAlloc, HeapReAlloc, HeapFree
 
 struc Vector
@@ -182,6 +183,17 @@ vector_get_size:
     test rcx, rcx
     jz   .fail
     mov rax, [rcx + Vector.size]
+    jmp  .done
+.fail:
+    mov rax, 0
+.done:
+    ret
+
+;size_t vector_get_capacity(Vector* v) return capacity on success or 0 on failure
+vector_get_capacity:
+    test rcx, rcx,
+    js   .fail
+    mov rax, [rcx + Vector.capacity]
     jmp  .done
 .fail:
     mov rax, 0
