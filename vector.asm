@@ -1,4 +1,4 @@
-global create_vector, destroy_vector, vector_push
+global create_vector, destroy_vector, vector_push, vector_pop
 global vector_get_size, vector_get_capacity
 extern GetProcessHeap, HeapAlloc, HeapReAlloc, HeapFree
 
@@ -128,10 +128,10 @@ vector_push:
     mov  rdi, [rbx + Vector.size]      ; load size into rdi
     imul rdi, [rbx + Vector.elem_size] ; byte offset set by elem_size
     add  rdi, [rbx + Vector.array]     ; add array address, essentially array[size]
-    mov rcx, [rbx + Vector.elem_size]  ; get byte size to store correct amount of elem bytes into array
-    rep movsb                          ; mov rsi into rdi address, rcx bytes
-    inc qword [rbx + Vector.size]      ; increase size by 1
-    mov eax, 1                         ; set return value to 1 for success
+    mov  rcx, [rbx + Vector.elem_size]  ; get byte size to store correct amount of elem bytes into array
+    rep  movsb                          ; mov rsi into rdi address, rcx bytes
+    inc  qword [rbx + Vector.size]      ; increase size by 1
+    mov  eax, 1                         ; set return value to 1 for success
     jmp  .done
 .fail:   
     xor  eax, eax                    ; set return value to 0 for failure
@@ -141,6 +141,35 @@ vector_push:
     pop  rdi                         ; restore rdi value
     pop  rsi                         ; restore rsi value
     pop  rbx                         ; restore rbx value
+    ret
+
+;int vector_pop(Vector* v, void* out) return 1 on success or 0 on failure
+vector_pop:
+;prologue
+    push rsi
+    push rdi
+    test rcx, rcx                     ; make sure vector is not NULL 
+    jz   .fail                        ; jump if vector is NULL
+    mov  rdi, rdx
+    test rdi, rdi                     ; make sure out is not NULL
+    jz   .fail                        ; jump if out is NULL
+    mov  rsi, [rcx + Vector.size]
+    test rsi, rsi                     ; make sure there is at least one value to pop
+    jz   .fail
+;main function
+    dec qword [rcx + Vector.size]
+    sub  rsi, 1                        ; size - 1 = last index
+    imul rsi, [rcx + Vector.elem_size] ; size*elem = address offset
+    add  rsi, [rcx + Vector.array]     ; array[i*address offset]
+    mov  rcx, [rcx + Vector.elem_size]
+    rep movsb
+    mov rax, 1
+    jmp .done
+.fail:
+    xor  eax, eax
+.done:
+    pop  rdi
+    pop  rsi
     ret
 
 ;int vector_resize(Vector* v)   return 1 for success, 0 for failure
@@ -185,7 +214,7 @@ vector_get_size:
     mov rax, [rcx + Vector.size]
     jmp  .done
 .fail:
-    mov rax, 0
+    xor rax, rax
 .done:
     ret
 
@@ -196,6 +225,6 @@ vector_get_capacity:
     mov rax, [rcx + Vector.capacity]
     jmp  .done
 .fail:
-    mov rax, 0
+    xor rax, rax
 .done:
     ret

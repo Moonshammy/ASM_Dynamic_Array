@@ -78,7 +78,21 @@ int main(void) {
         CHECK(vector_get_size(v) == 100000);
         destroy_vector(v);
     }
+    
+    v = create_vector(sizeof(int));
+    for (int i = 0; i < 10; i++) vector_push(v, &i);
+    int out = -1;
+    CHECK(vector_pop(v, &out) == 1 && out == 9);
+    CHECK(vector_pop(v, &out) == 1 && out == 8);
+    CHECK(v->size == 8);
+    CHECK(vector_pop(v, NULL) == 0);
+    CHECK(vector_pop(NULL, &out) == 0);
+    while (v->size) vector_pop(v, &out);
+    CHECK(vector_pop(v, &out) == 0);         // empty
+    destroy_vector(v);
 
     printf("\n%d failure(s)\n", failures);
     return failures != 0;
+    
+    
 }
