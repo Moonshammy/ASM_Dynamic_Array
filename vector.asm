@@ -11,8 +11,6 @@ endstruc                        ; vector size is 32 bytes
 Default_Capacity       equ 8          ; default array size
 HEAP_ZERO_MEMORY equ 0x00000008 ; sets all values in a heap to zero
 
-
-
 section .data
 
 section .text
@@ -102,7 +100,7 @@ destroy_vector:
     pop rbx                         ; return previous rbx value
     ret
     
-;int vector_push(Vector* v, const void *elem) return 1 for success, 0 for failure
+;int vector_push(Vector* v, const void* elem) return 1 for success, 0 for failure
 vector_push:
 ;prologue
     push rbx                         ; push for Vector ptr
