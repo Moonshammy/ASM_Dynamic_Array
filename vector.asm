@@ -8,7 +8,7 @@ struc Vector
     .capacity:  resq 1          ; stores the amount of space in the Vector; 8 byte pointer
     .elem_size: resq 1          ; elem_size is the data type size;  8 byte pointer
 endstruc                        ; vector size is 32 bytes
-Default_Capacity       equ 8          ; default array size
+Default_Capacity       equ 8    ; default array size
 HEAP_ZERO_MEMORY equ 0x00000008 ; sets all values in a heap to zero
 
 section .data
@@ -17,47 +17,46 @@ section .text
 ;Vector* create_vector(size_t type_size)      ; returns vector or NULL on failure
 create_vector:
 ; prologue
-    push rbx                           ; free rbx for function usage
-    push rsi                           ; free rsi for function usage
-    push rdi                           ; free rdi for function usage
-    mov  rdi, rcx                      ; store type_size in non volitile register
-    sub  rsp, 32                       ; shadow space for windows operations
-    test rdi, rdi                      ; make sure size type is not NULL (0)
-    jle   .fail                        ; jump if size type is > 0
-    call GetProcessHeap                ; gets handle for HeapAlloc
-    mov  rbx, rax                      ; store process heap
+    push rbx                           ; stores type_size, then vector
+    push rsi                           ; stores heap handle
+    sub rsp, 40                        ; windows required shadow space
+    mov  rbx, rcx                      ; type_size into rbx
+    test rbx, rbx                      ; test type_size > 0
+    jz   .fail
+    call GetProcessHeap                ; gets heap handle
+    mov  rsi, rax                      ; store heap handle
+; create Vector
+    mov  rcx, rsi                                        ; moves heap handle into rcx register
+    xor  edx, edx                                        ; no flags needed for Vector
+    mov  r8d, Vector_size                                ; move vector_size into third arg
+    call HeapAlloc                                       ; allocates heap for Vector
+    test rax, rax                                        ; tests if HeapAlloc failed if rax = NULL
+    jz   .fail
+    mov  qword [rax + Vector.size], 0                    ; sets size to 0
+    mov  qword [rax + Vector.capacity], Default_Capacity ; sets capacity to default
+    mov  [rax + Vector.elem_size], rbx                   ; sets elem_size
+    mov  rbx, rax                                        ; move vector into rbx
 ; create array
-    mov  rcx, rbx                     ; moves heap handle into rcx register
+    mov  rcx, rsi                     ; moves heap handle into rcx register
     mov  edx, HEAP_ZERO_MEMORY        ; sets heap flag to zero the heap array
-    mov  r8d, Default_Capacity        ; set size of array
-    imul r8, rdi                      ; creates size of specified type
+    mov  r8d, [rbx + Vector.capacity] ; set size of array
+    imul r8, [rbx + Vector.elem_size] ; size * elem_size (Total bytes needed)
     jo   .fail                        ; if overflow, fail program
     call HeapAlloc                    ; create heap array
     test rax, rax                     ; tests if HeapAlloc failed if rax = NULL
-    jz   .fail                        ; rax is NULL, jump to fail
-    mov  rsi, rax                     ; mov array ptr to non-volitile rsi
-; create Vector
-    mov  rcx, rbx                                        ; moves heap handle into rcx register
-    xor  edx, edx                                        ; emptys flag value for Heap alloc, not needed for Vector 
-    mov  r8d, Vector_size                                ; gets vector size
-    call HeapAlloc                                       ; allocates heap for Vector
-    test rax, rax                                        ; tests if HeapAlloc failed if rax = NULL
-    jz   .free_array
-    mov  [rax + Vector.array], rsi                       ; put our heap array into the Vector
-    mov  qword [rax + Vector.size], 0                    ; put size as zero, as no values are inside
-    mov  qword [rax + Vector.capacity], Default_Capacity ; put our default array capacity into Vector
-    mov  [rax + Vector.elem_size], rdi                   ; mov type_size into rdi for safe usage
+    jz   .free_vector                 ; rax is NULL, jump to free vector
+    mov  [rbx + Vector.array], rax    ; put our heap array into the Vector
+    mov rax, rbx
     jmp  .done
-.free_array:
-    mov  rcx, rbx                                  ; mov heap handle into rcx
-    xor  edx, edx                                  ; zero flags
-    mov  r8, rsi                                   ; move array pointer into r8
-    call HeapFree                                  ; free array
+.free_vector:
+    mov  rcx, rsi                     ; mov heap handle into rcx
+    xor  edx, edx                     ; zero flags
+    mov  r8, rbx                      ; move array pointer into r8
+    call HeapFree                     ; free array
 .fail:
-    xor eax, eax                                   ; set return value to NULL
+    xor eax, eax                      ; set return value to NULL
 .done:
-    add  rsp, 32    ; return shadow space
-    pop  rdi
+    add  rsp, 40    ; return shadow space
     pop  rsi        ; restore rsi value
     pop  rbx        ; restore rbx value
     ret             ; return
